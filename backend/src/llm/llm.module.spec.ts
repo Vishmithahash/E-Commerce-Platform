@@ -6,10 +6,30 @@ import { OpenAiLlmProvider } from './openai/openai-llm.provider';
 import { OllamaLlmProvider } from './ollama/ollama-llm.provider';
 
 describe('LlmModule Provider Selection', () => {
-  it('selects OpenAiLlmProvider by default when LLM_PROVIDER is not set', async () => {
+  it('selects OllamaLlmProvider by default when LLM_PROVIDER is not set', async () => {
     const mockConfig = {
       get: jest.fn((key: string, defaultVal?: unknown): unknown => {
         if (key === 'LLM_PROVIDER') return undefined;
+        return defaultVal;
+      }),
+    };
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [LlmModule],
+    })
+      .overrideProvider(ConfigService)
+      .useValue(mockConfig)
+      .compile();
+
+    const provider = moduleRef.get<LlmProvider>(LLM_PROVIDER);
+    expect(provider).toBeInstanceOf(OllamaLlmProvider);
+    expect(provider.providerName).toBe('OLLAMA');
+  });
+
+  it('selects OpenAiLlmProvider only when LLM_PROVIDER is explicitly openai', async () => {
+    const mockConfig = {
+      get: jest.fn((key: string, defaultVal?: unknown): unknown => {
+        if (key === 'LLM_PROVIDER') return 'openai';
         return defaultVal;
       }),
     };

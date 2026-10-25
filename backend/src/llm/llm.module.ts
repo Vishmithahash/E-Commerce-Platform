@@ -17,8 +17,8 @@ import { LlmService } from './llm.service';
         openAiProvider: OpenAiLlmProvider,
         ollamaProvider: OllamaLlmProvider,
       ) => {
-        const rawProvider = configService.get<string>('LLM_PROVIDER', 'openai');
-        const normalized = (rawProvider || 'openai').trim().toLowerCase();
+        const rawProvider = configService.get<string>('LLM_PROVIDER', 'ollama');
+        const normalized = (rawProvider || 'ollama').trim().toLowerCase();
 
         if (normalized === 'ollama') {
           return ollamaProvider;

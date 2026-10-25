@@ -756,4 +756,22 @@ export class ApiException extends HttpException {
       HttpStatus.INTERNAL_SERVER_ERROR,
     );
   }
+
+  static qaHarnessDisabled(): ApiException {
+    return new ApiException(
+      'QA_HARNESS_DISABLED',
+      'The external QA harness is disabled in this environment.',
+      HttpStatus.FORBIDDEN,
+    );
+  }
+
+  static qaHarnessFixtureNotFound(fixtureId?: string): ApiException {
+    return new ApiException(
+      'QA_HARNESS_FIXTURE_NOT_FOUND',
+      fixtureId
+        ? `QA harness fixture "${fixtureId}" was not found or has been released.`
+        : 'QA harness fixture not found.',
+      HttpStatus.NOT_FOUND,
+    );
+  }
 }

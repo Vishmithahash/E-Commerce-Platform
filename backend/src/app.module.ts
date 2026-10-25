@@ -72,7 +72,7 @@ import { ApiExceptionFilter } from './common/filters/api-exception.filter';
           .trim()
           .insensitive()
           .valid('openai', 'ollama')
-          .default('openai'),
+          .default('ollama'),
         OLLAMA_BASE_URL: Joi.string()
           .uri({ scheme: ['http', 'https'] })
           .default('http://localhost:11434'),
@@ -103,6 +103,7 @@ import { ApiExceptionFilter } from './common/filters/api-exception.filter';
           .min(1000)
           .max(300000)
           .default(60000),
+        QA_HARNESS_ENABLED: Joi.boolean().default(true),
       }),
       validationOptions: {
         abortEarly: true,

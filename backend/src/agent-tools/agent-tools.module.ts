@@ -26,6 +26,7 @@ import { RefundOrderTool } from './tools/refund-order.tool';
 
 import { AgentToolRegistryService } from './agent-tool-registry.service';
 import { AgentToolExecutorService } from './agent-tool-executor.service';
+import { QaRunInstrumentationService } from './qa-run-instrumentation.service';
 
 const TOOL_PROVIDERS = [
   SearchProductsTool,
@@ -60,10 +61,12 @@ const TOOL_PROVIDERS = [
     ...TOOL_PROVIDERS,
     AgentToolRegistryService,
     AgentToolExecutorService,
+    QaRunInstrumentationService,
   ],
   exports: [
     AgentToolRegistryService,
     AgentToolExecutorService,
+    QaRunInstrumentationService,
     ...TOOL_PROVIDERS,
   ],
 })

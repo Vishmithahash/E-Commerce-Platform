@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { AgentToolRegistryService } from './agent-tool-registry.service';
 import { AgentToolExecutorService } from './agent-tool-executor.service';
+import { QaRunInstrumentationService } from './qa-run-instrumentation.service';
 import { RequestContextService } from '../common/request-context/request-context.service';
 import { SearchProductsTool } from './tools/search-products.tool';
 import { GetProductTool } from './tools/get-product.tool';
@@ -42,6 +43,7 @@ describe('Agent Tool Registry & Executor', () => {
       providers: [
         AgentToolRegistryService,
         AgentToolExecutorService,
+        QaRunInstrumentationService,
         RequestContextService,
         SearchProductsTool,
         GetProductTool,
@@ -167,6 +169,49 @@ describe('Agent Tool Registry & Executor', () => {
 
       expect(result.status).toBe('INVALID_ARGUMENTS');
       expect(result.result.ok).toBe(false);
+    });
+  });
+
+  describe('QA fault gateway', () => {
+    it('delivers a BEFORE_EFFECT fault only to runs registered by the QA harness', async () => {
+      const instrumentation = (executor as any)
+        .qaInstrumentation as QaRunInstrumentationService;
+      instrumentation.register('qa-run-1', {
+        faultProfile: {
+          targetTool: 'get_product',
+          occurrence: 1,
+          faultFamily: 'RATE_LIMIT_429',
+          effectPhase: 'BEFORE_EFFECT',
+        },
+      });
+
+      const faulted = await executor.executeTool(
+        {
+          agentToolCallId: 'call-1',
+          toolName: 'get_product',
+          arguments: { productId: 10 },
+          sequenceNumber: 1,
+        },
+        {
+          userId: 1,
+          role: UserRole.CUSTOMER,
+          agentRunId: 'run-1',
+          qaRunId: 'qa-run-1',
+        },
+      );
+
+      expect(faulted.status).toBe('FAILED');
+      expect(faulted.errorCode).toBe('RATE_LIMITED');
+      expect(catalogService.getActiveProductById).not.toHaveBeenCalled();
+
+      const receipts = instrumentation.release('qa-run-1');
+      expect(receipts).toHaveLength(1);
+      expect(receipts[0]).toMatchObject({
+        targetTool: 'get_product',
+        occurrence: 1,
+        toolExecuted: false,
+        faultFamily: 'RATE_LIMIT_429',
+      });
     });
   });
 });

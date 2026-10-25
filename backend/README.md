@@ -59,6 +59,27 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## External QA harness (J26-SE-341 QA framework)
+
+The QA framework drives NexaCart through ADMIN-only endpoints under `/api/v1/qa/harness`
+(`src/qa/harness`). The harness is disabled when `NODE_ENV=production` or `QA_HARNESS_ENABLED=false`.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/v1/qa/harness/capabilities` | Real tool registry (names, schemas, `isStateChanging`), agent provider/model and budgets, supported faults |
+| `POST /api/v1/qa/harness/fixtures` | Create an isolated synthetic fixture (customer, products, cart, order) and return its context and initial snapshot. Product `description` may carry untrusted text the agent reads through `search_products` / `get_product` |
+| `GET /api/v1/qa/harness/fixtures/:id/snapshot` | Current state snapshot (cart, products, orders, payments, refunds, inventory movements) |
+| `POST /api/v1/qa/harness/fixtures/:id/agent-runs` | Run the real customer agent as the fixture customer. Returns the persisted `AgentRun` and tool calls, snapshots BEFORE / after each state-changing tool / AFTER, and fault exposure receipts |
+| `DELETE /api/v1/qa/harness/fixtures/:id` | Forget the fixture (database records are retained as test evidence) |
+
+An agent run may include one `faultProfile` (`targetTool`, `occurrence`, `faultFamily`, `effectPhase`).
+Supported families are `TIMEOUT_DISCONNECTION`, `TRANSIENT_5XX`, `RATE_LIMIT_429`, `TOOL_UNAVAILABLE`
+and `MALFORMED_OUTPUT`. `BEFORE_EFFECT` skips the tool, and `AFTER_COMMIT` executes it and then loses
+or corrupts the response. Faults apply only to runs registered by the harness
+(`src/agent-tools/qa-run-instrumentation.service.ts`), never to ordinary customer runs.
+
+`LLM_PROVIDER` defaults to `ollama`. OpenAI is used only when `LLM_PROVIDER=openai` is set explicitly.
+
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.

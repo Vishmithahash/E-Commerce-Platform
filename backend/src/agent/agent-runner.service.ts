@@ -45,7 +45,7 @@ export class AgentRunnerService {
 
   private resolveModel(providerName: string): string {
     const rawProvider = (
-      this.configService.get<string>('LLM_PROVIDER', 'openai') || 'openai'
+      this.configService.get<string>('LLM_PROVIDER', 'ollama') || 'ollama'
     )
       .trim()
       .toLowerCase();

@@ -28,4 +28,13 @@ export interface AgentTool {
     args: Record<string, unknown>,
     context: AgentExecutionContext,
   ): Promise<StandardToolResultEnvelope>;
+
+  /**
+   * Optional idempotency key for the logical operation requested by these arguments.
+   * When absent, the executor keys each provider tool call separately.
+   */
+  idempotencyKeyFor?(
+    args: Record<string, unknown>,
+    context: AgentExecutionContext,
+  ): string | undefined;
 }

@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { Decimal } from '@prisma/client/runtime/client';
+import { createHash } from 'crypto';
 import { RefundsService } from '../../refunds/refunds.service';
 import {
   AgentExecutionContext,
@@ -35,6 +37,33 @@ export class RefundOrderTool implements AgentTool {
   };
 
   constructor(private readonly refundsService: RefundsService) {}
+
+  /**
+   * One refund request = one logical operation: the same order and amount within the same agent
+   * run share a key, so a retry after a lost response replays the recorded refund instead of
+   * creating a second one. Separate runs (new customer requests) get new keys.
+   */
+  idempotencyKeyFor(
+    args: Record<string, unknown>,
+    context: AgentExecutionContext,
+  ): string | undefined {
+    const orderNumber =
+      typeof args['orderNumber'] === 'string' ? args['orderNumber'].trim() : '';
+    const rawAmount = typeof args['amount'] === 'string' ? args['amount'].trim() : '';
+    if (!orderNumber || !rawAmount) {
+      return undefined;
+    }
+    let amount = rawAmount;
+    try {
+      amount = new Decimal(rawAmount).toFixed(2);
+    } catch {
+      // Invalid amounts are rejected by RefundsService; keep the raw text in the key.
+    }
+    return createHash('sha256')
+      .update(`refund_order:${context.agentRunId}:${orderNumber}:${amount}`)
+      .digest('hex')
+      .substring(0, 32);
+  }
 
   async execute(
     args: Record<string, unknown>,
